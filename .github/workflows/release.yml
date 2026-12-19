@@ -118,6 +118,7 @@ jobs:
           cp .build/release/hark "$STAGE/"
           cp man/hark.1 "$STAGE/"
           cp LICENSE NOTICES README.md CHANGELOG.md "$STAGE/"
+          cp -R licenses "$STAGE/"
           tar -czf "$TARBALL" -C dist "hark-$VERSION"
           SHA="$(shasum -a 256 "$TARBALL" | awk '{print $1}')"
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"

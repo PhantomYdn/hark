@@ -16,6 +16,7 @@ class Hark < Formula
   def install
     bin.install "hark"
     man1.install "hark.1"
+    pkgshare.install "licenses" if (buildpath/"licenses").directory?
   end
 
   # Run the remote-control agent (PRD §6.10) as a per-user LaunchAgent:

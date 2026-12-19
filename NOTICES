@@ -45,6 +45,8 @@ https://www.apache.org/licenses/LICENSE-2.0 and the MIT license at
 https://opensource.org/licenses/MIT; each project retains its own LICENSE and
 copyright notices.
 
+See `licenses/` for sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) notices.
+
 Runtime tools (not bundled)
 ---------------------------
 The default `whisper` engine invokes an external whisper.cpp binary

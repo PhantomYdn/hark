@@ -40,7 +40,7 @@ struct Hark: ParsableCommand {
               hark -a - | ffmpeg -i - ...            stream WAV into a pipe
 
             The default 'whisper' engine needs a local whisper.cpp + ggml \
-            model; apple/whisperkit/parakeet are alternatives (see --engine, \
+            model; apple/whisperkit/parakeet/gigaam are alternatives (see --engine, \
             'hark models').
             """,
         version: harkVersion,
@@ -50,6 +50,7 @@ struct Hark: ParsableCommand {
             Info.self,
             Models.self,
             Config.self,
+            GigaAMWorkerCommand.self,
         ]
     )
 
@@ -231,7 +232,7 @@ struct Hark: ParsableCommand {
     // MARK: Transcription engine
 
     @Option(name: [.short, .long], help: ArgumentHelp(
-        "Transcription engine: whisper (local), apple (on-device), whisperkit or parakeet "
+        "Transcription engine: whisper (local), apple (on-device), gigaam (local), whisperkit or parakeet "
             + "(CoreML, Apple Silicon). cloud is post-MVP. Default whisper; "
             + "or $HARK_ENGINE / hark config.",
         valueName: "engine"))
@@ -245,7 +246,7 @@ struct Hark: ParsableCommand {
 
     @Option(help: ArgumentHelp(
         "Spoken language code or 'auto' (default). Varies by engine — apple uses a "
-            + "locale, parakeet always auto-detects. Or $HARK_LANGUAGE / config.",
+            + "locale, parakeet and gigaam always auto-detect. Or $HARK_LANGUAGE / config.",
         valueName: "code"))
     var language: String?
 

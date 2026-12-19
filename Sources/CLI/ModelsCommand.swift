@@ -10,7 +10,7 @@ struct Models: ParsableCommand {
             'list' shows installed models across engines; 'list --available' \
             shows what you can download. 'download <name>' fetches a model: a \
             bare ggml name for whisper (base.en), or an engine-tagged name for \
-            CoreML engines (whisperkit:tiny, parakeet:ultra). Downloads are the only \
+            other engines (whisperkit:tiny, parakeet:ultra, gigaam:v4-e2e-rnnt). Downloads are the only \
             commands here that make network requests. The 'apple' engine uses \
             OS-managed assets and is not listed.
             """,
@@ -35,8 +35,7 @@ struct ModelsList: ParsableCommand {
         abstract: "Show local models, or downloadable models with --available.")
 
     @Flag(name: .customLong("available"), help: """
-        List models that can be downloaded (from ggerganov/whisper.cpp) instead \
-        of the locally installed ones.
+        List models that can be downloaded instead of the locally installed ones.
         """)
     var available = false
 
@@ -52,8 +51,12 @@ struct ModelsList: ParsableCommand {
     }
 
     private func listLocal() throws {
-        let config = Configuration.load()
-        let models = ModelRegistry.localModels()
+        let saved = Configuration.load()
+        let gigaam = GigaAMModel.current(config: saved)?.model
+        // An engine override takes precedence over another engine's saved default.
+        let config = gigaam == nil ? saved : Configuration()
+        let models = ModelRegistry.localModels(
+                environment: gigaam == nil ? ProcessInfo.processInfo.environment : [:], config: config)
             + ModelRegistry.coreMLModels(
                 engine: "whisperkit", directory: WhisperKitBackend.downloadBase, config: config)
             // The FluidAudio cache mixes parakeet ASR with the fluidaudio
@@ -61,6 +64,7 @@ struct ModelsList: ParsableCommand {
             + ModelRegistry.coreMLModels(
                 engine: "fluidaudio", directory: FluidAudioCache.modelsDirectory,
                 classifyEngine: FluidAudioCache.engine(forBundle:), config: config)
+            + GigaAMModel.allCases.compactMap { $0.localModel(current: gigaam) }
         if json {
             print(try OutputFormatting.json(models))
             return
@@ -68,8 +72,8 @@ struct ModelsList: ParsableCommand {
         guard !models.isEmpty else {
             print("no models in \(ModelRegistry.modelsDirectory.path)")
             print("see downloadable models with: hark models list --available")
-            print("then fetch one with:          hark models download base.en")
-            printCurrentNote(models: models)
+            if gigaam == nil { print("then fetch one with:          hark models download base.en") }
+            printCurrentNote(models: models, gigaam: gigaam)
             return
         }
         let rows = models.map {
@@ -78,7 +82,7 @@ struct ModelsList: ParsableCommand {
         }
         print(OutputFormatting.table(
             header: ["NAME", "ENGINE", "SIZE", "CURRENT", "PATH"], rows: rows))
-        printCurrentNote(models: models)
+        printCurrentNote(models: models, gigaam: gigaam)
     }
 
     private func listAvailable() throws {
@@ -88,16 +92,20 @@ struct ModelsList: ParsableCommand {
         let currentWhisper = ModelRegistry.currentModelPath()
             .flatMap(ModelRegistry.shortName(forPath:))
         let config = Configuration.load()
+        let gigaam = GigaAMModel.current(config: config)?.model
 
         func installed(_ m: DownloadableModel) -> Bool {
             switch m.engine {
             case "whisperkit": return wkCache.contains { $0.name.contains(m.modelId) }
             case "parakeet": return ParakeetBackend.resolve(m.modelId).map(ParakeetBackend.isCached) ?? false
+            case "gigaam": return GigaAMModel(rawValue: m.modelId)?.isInstalled ?? false
             case "fluidaudio": return false  // FluidAudio owns its cache; not introspected
             default: return whisperNames.contains(m.modelId)
             }
         }
         func current(_ m: DownloadableModel) -> Bool {
+            if m.engine == "gigaam" { return gigaam?.rawValue == m.modelId }
+            guard gigaam == nil else { return false }
             if m.engine == "whisper" { return currentWhisper == m.modelId }
             guard config.engine == m.engine else { return false }
             if m.engine == "parakeet" {
@@ -126,10 +134,13 @@ struct ModelsList: ParsableCommand {
         print("(whisper: any ggml name from ggerganov/whisper.cpp also works)")
     }
 
-    /// Clarifies the active default when no listed row carries `*`: either a
-    /// whisper model resolved outside ~/.hark/models, or no default configured.
-    private func printCurrentNote(models: [LocalModel]) {
+    /// Clarifies the active default when no listed row carries `*`.
+    private func printCurrentNote(models: [LocalModel], gigaam: GigaAMModel?) {
         guard !models.contains(where: { $0.current }) else { return }
+        if let gigaam {
+            print("\ncurrent model: gigaam:\(gigaam.rawValue) (downloads on first use)")
+            return
+        }
         if let current = ModelRegistry.currentModelPath() {
             print("\ncurrent model: \(current)")
             print(
@@ -138,7 +149,7 @@ struct ModelsList: ParsableCommand {
             return
         }
         print("\nno default model set — pass --model, or configure one:")
-        print("  hark config set engine <whisper|apple|whisperkit|parakeet>")
+        print("  hark config set engine <whisper|apple|whisperkit|parakeet|gigaam>")
         print("  hark config set model <name>")
     }
 }
@@ -146,11 +157,11 @@ struct ModelsList: ParsableCommand {
 struct ModelsDownload: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "download",
-        abstract: "Download a whisper ggml model into ~/.hark/models.")
+        abstract: "Download a local transcription model.")
 
     @Argument(help: ArgumentHelp(
-        "Model name. whisper: a ggml short name (base.en). CoreML: engine-tagged "
-            + "(whisperkit:tiny, parakeet:ultra). See 'hark models list --available'.",
+        "Model name. whisper: a ggml short name (base.en). Other engines: tagged "
+            + "(whisperkit:tiny, parakeet:ultra, gigaam:v4-e2e-rnnt). See 'hark models list --available'.",
         valueName: "name"))
     var name: String
 
@@ -159,7 +170,7 @@ struct ModelsDownload: ParsableCommand {
 
     @Flag(name: .customLong("default"), help: """
         Make this the default (~/.hark/config.json). For whisper the first \
-        download is auto-adopted; for whisperkit/parakeet --default also sets \
+        download is auto-adopted; for whisperkit/parakeet/gigaam --default also sets \
         the engine.
         """)
     var makeDefault = false
@@ -190,9 +201,7 @@ struct ModelsDownload: ParsableCommand {
     }
 }
 
-/// Downloads transcription models. The whisper ggml path is the only direct
-/// network code in Hark; whisperkit/parakeet downloads are delegated to their
-/// SDKs. Always explicitly invoked.
+/// Downloads whisper and GigaAM files directly. CoreML engines use their SDKs.
 enum ModelDownloader {
     /// Whether a freshly downloaded whisper model should become the default:
     /// when the user asked (`--default`) or no default is configured yet.
@@ -205,6 +214,7 @@ enum ModelDownloader {
         switch spec.engine {
         case "whisperkit": try WhisperKitBackend.download(variant: spec.modelId)
         case "parakeet": try ParakeetBackend.download(model: spec.modelId)
+        case "gigaam": try GigaAMModel.resolve(spec.modelId).download(force: force)
         case "fluidaudio":
             switch spec.modelId {
             case "vad": try FluidVadClassifier.downloadModel()
@@ -246,7 +256,7 @@ enum ModelDownloader {
     }
 
     /// Synchronously downloads `url` to a temporary file owned by the caller.
-    private static func fetch(_ url: URL, modelName: String) throws -> URL {
+    static func fetch(_ url: URL, modelName: String) throws -> URL {
         let box = DownloadBox()
         let semaphore = DispatchSemaphore(value: 0)
         let session = URLSession(configuration: .ephemeral)
@@ -257,6 +267,10 @@ enum ModelDownloader {
                 return
             }
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                guard url.absoluteString.hasPrefix(ModelRegistry.huggingFaceBase) else {
+                    box.set(.failure(HarkError.ioError("download failed: HTTP \(http.statusCode) for \(modelName)")))
+                    return
+                }
                 box.set(.failure(HarkError.ioError(
                     "download failed: HTTP \(http.statusCode) — is '\(modelName)' a valid "
                         + "model name? (see https://huggingface.co/ggerganov/whisper.cpp)")))

@@ -124,10 +124,10 @@ struct Configuration: Codable, Equatable {
     static let settings: [Setting] = [
         TypedSetting(.engine, .choice(EngineSpec.all.map(\.name)), "whisper", \.engine,
             parse: ConfigKey.parseEngine, format: { $0 },
-            summary: "Transcription engine (whisper, whisperkit, parakeet, apple)."),
+            summary: "Transcription engine (whisper, whisperkit, parakeet, apple, gigaam)."),
         TypedSetting(.model, .string, "(unset)", \.model,
             parse: { try ConfigKey.requireNonEmpty($0, .model) }, format: { $0 },
-            summary: "Model the engine uses (ggml name or whisperkit/parakeet variant)."),
+            summary: "Model the engine uses (ggml name or whisperkit/parakeet/gigaam variant)."),
         TypedSetting(.language, .string, "auto", \.language,
             parse: { try ConfigKey.requireNonEmpty($0, .language) }, format: { $0 },
             summary: "Spoken-language hint ('auto' detects it)."),
