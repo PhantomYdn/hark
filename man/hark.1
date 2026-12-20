@@ -191,6 +191,8 @@ Recognition engine:
 (local whisper.cpp, default),
 .B apple
 (native on\-device Speech.framework),
+.B gigaam
+(local GigaAM\-v4, Russian and English),
 .B whisperkit
 or
 .B parakeet
@@ -209,6 +211,9 @@ a variant
 .B parakeet
 a variant
 .RB ( ultra ", the default; " v3 ", " redux ", " v2 ", " phonon2 ", " bark3 ", " bark3\-clean ", " tdt\-ctc\-110m ", " ja );
+.B gigaam
+a variant
+.RB ( v4\-e2e\-rnnt " by default, or " v4\-e2e\-ctc ).
 .B apple
 ignores it. See
 .BR "hark models list \-\-available" .
@@ -220,9 +225,9 @@ or
 .B auto
 to detect (default). Support varies by engine: the
 .B apple
-engine maps the code to a locale (auto = current locale) and
-.B parakeet
-always auto\-detects.
+engine maps the code to a locale (auto = current locale).
+.BR parakeet " and " gigaam
+always auto\-detect.
 .TP
 .BR \-\-translate ", " \-\-no\-translate
 Translate speech to English (whisper/whisperkit only).
@@ -472,10 +477,10 @@ The active default is marked with
 .B hark models download <name> [\-\-default] [\-\-force]
 Download a model. Names are engine\-tagged: a bare ggml name is a whisper model
 .RB ( base.en );
-CoreML engines use a prefix
-.RB ( whisperkit:tiny ", " parakeet:ultra ).
+CoreML engines and GigaAM use a prefix
+.RB ( whisperkit:tiny ", " parakeet:ultra ", " gigaam:v4\-e2e\-rnnt ).
 .B \-\-default
-makes it the default (also setting the engine for whisperkit/parakeet).
+makes it the default (also setting the engine for whisperkit/parakeet/gigaam).
 On a terminal a line on standard error shows the percent done and the
 estimated time left.
 .TP

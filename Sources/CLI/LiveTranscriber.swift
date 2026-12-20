@@ -184,6 +184,11 @@ final class LiveTranscriber: AudioSink, @unchecked Sendable {
             do {
                 (text, speaker) = try self.transcribeSegment(
                     segment, format: segFormat, start: start, end: end)
+            } catch let error as HarkError where error.stopsTranscription {
+                if self.failure.store(error) {
+                    Log.error("live transcription stopped: \(error.message)")
+                }
+                return
             } catch {
                 // A single segment failing to transcribe (a transient engine
                 // hiccup) must not abandon the rest of the recording — log it and

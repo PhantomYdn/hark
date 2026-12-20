@@ -32,12 +32,17 @@ enum HarkExitCode: Int32 {
 struct HarkError: Error, CustomStringConvertible {
     let code: HarkExitCode
     let message: String
+    var stopsTranscription = false
 
     var description: String { message }
 
     static func noInput(_ message: String) -> HarkError { .init(code: .noInput, message: message) }
     static func unavailable(_ message: String) -> HarkError { .init(code: .unavailable, message: message) }
     static func software(_ message: String) -> HarkError { .init(code: .software, message: message) }
+    static func transcriptionStopped(_ cause: Error) -> HarkError {
+        .init(code: (cause as? HarkError)?.code ?? .software, message: String(describing: cause),
+            stopsTranscription: true)
+    }
     /// An output file exists and the `--if-exists` policy refused to write it.
     static func cantCreate(_ message: String) -> HarkError { .init(code: .cantCreate, message: message) }
     static func ioError(_ message: String) -> HarkError { .init(code: .ioError, message: message) }

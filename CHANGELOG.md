@@ -6,6 +6,9 @@ All notable changes to Hark are documented here. The format is loosely based on
 
 ## [Unreleased]
 
+### Added
+- `--engine gigaam` transcribes Russian and English with GigaAM-v4 (#15).
+
 ## [0.8.0] - 2026-11-16
 
 ### Added

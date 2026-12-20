@@ -266,6 +266,7 @@ input; it is normalized to 16 kHz mono internally.
 | `apple` | native `Speech.framework` (no deps) | ~50 locales | no (uses the locale) | no | on-device; plain-text only in batch |
 | `whisperkit` | WhisperKit CoreML | ~99 | yes | yes | Apple-Silicon-first; models auto-download |
 | `parakeet` | FluidAudio CoreML | 25 European / English / Japanese (per variant) | yes | no | Apple-Silicon-first; `--model ultra` (default), see below |
+| `gigaam` | sherpa-onnx | Russian and English | yes | no | `--model v4-e2e-rnnt` (default) or `--model v4-e2e-ctc` |
 | `cloud` | post-MVP | — | — | — | — |
 
 - `whisper` is found on `PATH` (`whisper-cli`/`whisper-cpp`, and `whisper-server`
@@ -438,15 +439,16 @@ and parakeet CoreML models are cached by their SDKs (and shown by `models list`)
 hark models list                    # installed models, all engines; default marked *
 hark models list --available        # downloadable catalog, with an ENGINE column
 
-# Download names are engine-tagged: bare = whisper ggml, prefix = CoreML engine
+# Download names are engine-tagged: bare = whisper ggml, prefix = CoreML or gigaam
 hark models download large-v3-turbo            # whisper ggml
 hark models download whisperkit:large-v3-v20240930_626MB
 hark models download parakeet:ultra            # or parakeet:v2, parakeet:ja, …
+hark models download gigaam:v4-e2e-rnnt        # or gigaam:v4-e2e-ctc
 hark models download fluidaudio:diarizer       # speaker diarization (--speakers)
 ```
 
 The first whisper model you download becomes the default. `--default` makes any
-model the default; for whisperkit/parakeet it also sets the engine.
+model the default; for whisperkit/parakeet/gigaam it also sets the engine.
 
 ## Configuration
 

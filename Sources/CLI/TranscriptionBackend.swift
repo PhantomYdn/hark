@@ -40,6 +40,9 @@ struct EngineSpec {
             capabilities: EngineCapabilities(autoDetect: true, translate: false, usesModelFile: false),
             isImplemented: true, plannedNote: nil),
         EngineSpec(
+            name: "gigaam", capabilities: GigaAMBackend.supportedCapabilities,
+            isImplemented: true, plannedNote: nil),
+        EngineSpec(
             name: "cloud",
             capabilities: EngineCapabilities(autoDetect: true, translate: true, usesModelFile: false),
             isImplemented: false,
@@ -201,6 +204,8 @@ enum TranscriptionEngine {
             try Platform.requireAppleSilicon(engine: "whisperkit")
         case "parakeet":
             try Platform.requireAppleSilicon(engine: "parakeet")
+        case "gigaam":
+            _ = try GigaAMBackend.prepare(model: GigaAMModel.configuredName(modelFlag))
         default:
             break
         }
@@ -228,6 +233,9 @@ enum TranscriptionEngine {
         case "parakeet":
             return try ParakeetBackend.make(
                 model: rawModel(modelFlag), language: language, cueLimits: cueLimits)
+        case "gigaam":
+            return try GigaAMBackend.make(
+                model: GigaAMModel.configuredName(modelFlag), language: language, cueLimits: cueLimits)
         default:
             throw HarkError.software("engine '\(engineName)' has no batch backend.")
         }
@@ -265,6 +273,8 @@ enum TranscriptionEngine {
             return try WhisperKitBackend.make(model: rawModel(modelFlag))
         case "parakeet":
             return try ParakeetBackend.make(model: rawModel(modelFlag), language: language)
+        case "gigaam":
+            return try GigaAMBackend.make(model: GigaAMModel.configuredName(modelFlag), language: language)
         default:
             throw HarkError.software("engine '\(engineName)' has no live backend.")
         }

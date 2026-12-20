@@ -17,6 +17,7 @@ struct DownloadableModel: Codable, Equatable {
         switch engine {
         case "fluidaudio": return "speaker pipeline"
         case "parakeet": return ParakeetBackend.resolve(modelId)?.languages ?? "multilingual"
+        case "gigaam": return "Russian, English"
         default: return modelId.lowercased().contains(".en") ? "english-only" : "multilingual"
         }
     }
@@ -31,6 +32,10 @@ enum ModelCatalog {
     /// bare `parakeet` → the default variant); `whisperkit:tiny` →
     /// whisperkit/tiny; otherwise → whisper/<name>.
     static func parse(_ name: String) -> DownloadableModel {
+        if let id = tagged(name, engine: "gigaam") {
+            return DownloadableModel(engine: "gigaam", name: name,
+                modelId: id.isEmpty ? GigaAMModel.rnnt.rawValue : id)
+        }
         if let id = tagged(name, engine: "fluidaudio") {
             // fluidaudio:diarizer / fluidaudio:vad (CoreML helper models).
             let component = id.isEmpty ? "diarizer" : id
@@ -79,6 +84,9 @@ enum ModelCatalog {
         let fluidaudio = ["diarizer", "streaming-diarizer", "vad"].map {
             DownloadableModel(engine: "fluidaudio", name: "fluidaudio:\($0)", modelId: $0)
         }
-        return whisper + whisperkit + parakeet + fluidaudio
+        let gigaam = GigaAMModel.allCases.map {
+            DownloadableModel(engine: "gigaam", name: "gigaam:\($0.rawValue)", modelId: $0.rawValue)
+        }
+        return whisper + whisperkit + parakeet + gigaam + fluidaudio
     }
 }

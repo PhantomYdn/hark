@@ -43,7 +43,12 @@ struct ConfigShow: ParsableCommand {
         try runMapped(verbose: options.verbose) {
             let config = Configuration.load()
             let environment = ProcessInfo.processInfo.environment
+            let gigaam = GigaAMModel.current(config: config, environment: environment)
             var resolved = Configuration.settings.map { setting -> (key: String, entry: Entry) in
+                if setting.key == .model, let gigaam {
+                    return (setting.key.rawValue, Entry(
+                        value: gigaam.model.rawValue, source: gigaam.source.rawValue, description: setting.summary))
+                }
                 let (value, source) = setting.effective(config: config, env: environment)
                 return (
                     setting.key.rawValue,
@@ -152,6 +157,7 @@ struct ConfigSet: ParsableCommand {
         value: String, configuredEngine: String?, installedEngine owner: String?
     ) -> String? {
         let effective = configuredEngine ?? "whisper"
+        let owner = owner ?? GigaAMModel(rawValue: value).map { _ in "gigaam" }
         if let owner, owner != effective {
             let versionHint = owner == "parakeet" ? " (parakeet selects a variant, e.g. ultra or v2)" : ""
             return "note: '\(value)' is a \(owner) model; also set the engine — "

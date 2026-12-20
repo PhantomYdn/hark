@@ -146,6 +146,8 @@ The directory must already exist.
 by engine), `--translate` / `--no-translate`,
 `--transcript-format txt|srt|json`.
 
+For `--engine gigaam`, use `--model v4-e2e-rnnt` (default) or `--model v4-e2e-ctc`.
+
 ### Progress
 
 Transcribing a file draws one redrawn line on stderr while the engine runs:
@@ -156,7 +158,7 @@ hark: transcribing 42% [########............] 3:10 / 7:32 eta 1:20
 
 Percent done, the position in the audio against its length, and the estimated
 time left. The position is the engine's own, so the ETA follows the real speed
-on this file: `whisper`, `whisperkit` and `parakeet` report it; `apple` cannot,
+on this file: `whisper`, `whisperkit`, `parakeet` and `gigaam` report it; `apple` cannot,
 and shows `hark: transcribing… 0:42 elapsed (7:32 of audio)` instead. The ETA
 appears once 5% of the file is done and counts down between the engine's steps.
 
@@ -187,7 +189,7 @@ sooner when someone talks without pausing; raise the pause to keep a slow
 speaker's sentences together. Shorter segments give the engine less context.
 The two ranges meet at 2 s, so the window is never shorter than the pause. Both
 apply to the VAD path and to the amplitude fallback (`--no-vad`). The same two
-values shape the cues the `parakeet` engine builds from its token timings on a
+values shape the cues `parakeet` and `gigaam` build from token timings on a
 file: a cue closes at sentence punctuation, after a `--segment-pause` gap, or
 before it would run past `--segment-window`.
 
@@ -321,7 +323,7 @@ files carry the recording date, the source (device or app name) as the title,
 and `hark <version>` as the encoding application. `.flac` and `.opus` carry none.
 
 `hark models download` shows a progress line on a terminal for the large
-downloads (whisper ggml, whisperkit, parakeet): percent, bytes for ggml models,
+downloads (whisper ggml, whisperkit, parakeet, gigaam): percent, bytes for ggml and gigaam,
 and an ETA. A parakeet download ends with a CoreML compile step that can take a
 minute; hark says so when it starts.
 
